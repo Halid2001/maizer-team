@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Maizer · Social planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- login -->
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="login-card">
+      <div class="brand"><span class="brand-mark">M</span> Maizer <small>Social planner</small></div>
+      <h1>Sign in</h1>
+      <label>E-mail <input id="login-email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn btn-primary">Sign in</button>
+      <p id="login-error" class="error" hidden></p>
+      <p class="muted">No login yet? Ask the admin to add you.</p>
+    </form>
+  </main>
+
+  <!-- app -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">M</span> Maizer <small>Social planner</small></div>
+      <nav class="tabs" id="tabs">
+        <button data-view="calendar" class="active">Calendar</button>
+        <button data-view="list">List</button>
+        <button data-view="competitors">Competitors</button>
+        <button data-view="team">Team</button>
+      </nav>
+      <div class="who">
+        <span id="job-pill" class="pill">Mac job: …</span>
+        <span id="me" class="muted"></span>
+        <button id="signout" class="btn btn-ghost">Sign out</button>
+      </div>
+    </header>
+
+    <div id="demo-banner" class="demo-banner" hidden>Demo mode (this Mac only): sample data from the post files, nothing is saved.</div>
+
+    <section id="view-calendar" class="view">
+      <div class="view-head">
+        <div class="month-nav">
+          <button id="prev-month" class="btn btn-ghost" aria-label="Previous month">‹</button>
+          <h2 id="month-title"></h2>
+          <button id="next-month" class="btn btn-ghost" aria-label="Next month">›</button>
+          <button id="today" class="btn btn-ghost">Today</button>
+        </div>
+        <div class="legend">
+          <span><i class="div-agri"></i>Agriculture</span>
+          <span><i class="div-vet"></i>Veterinary</span>
+          <span><i class="div-both"></i>Both</span>
+        </div>
+      </div>
+      <div class="weekdays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div id="month-grid" class="month-grid"></div>
+    </section>
+
+    <section id="view-list" class="view" hidden>
+      <div class="view-head"><h2>All posts</h2>
+        <label class="muted"><input type="checkbox" id="list-upcoming" checked> only today and later</label></div>
+      <table class="table"><thead><tr><th>Date</th><th>Time</th><th>Account</th><th>Post</th><th>Picture</th><th>Status</th></tr></thead>
+        <tbody id="list-body"></tbody></table>
+    </section>
+
+    <section id="view-competitors" class="view" hidden>
+      <div class="view-head"><h2>Competitors</h2><span class="muted" id="comp-note"></span></div>
+      <table class="table"><thead><tr><th>Name</th><th>Account</th><th>Country</th><th>Size</th><th class="num">Instagram followers</th><th class="num">Posts / week</th><th class="num">Avg likes</th><th>Links</th></tr></thead>
+        <tbody id="comp-body"></tbody></table>
+    </section>
+
+    <section id="view-team" class="view" hidden>
+      <div class="view-head"><h2>Team</h2></div>
+      <table class="table"><thead><tr><th>E-mail</th><th>Role</th><th>Since</th></tr></thead><tbody id="team-body"></tbody></table>
+      <div class="help">
+        <h3>Roles</h3>
+        <p><b>Admin</b>: approves posts, asks for changes, sets roles. <b>Editor</b>: reads and comments. <b>Viewer</b>: reads only.</p>
+        <h3>Add a person</h3>
+        <p>Supabase dashboard › project maizer-social › Authentication › Users › <i>Add user</i> › <i>Create new user</i>
+          (e-mail + a password, tick <i>Auto Confirm User</i>). The person appears here as Viewer; the admin then sets the role.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- post drawer -->
+  <aside id="drawer" class="drawer" hidden aria-modal="true" role="dialog">
+    <div class="drawer-panel">
+      <button id="drawer-close" class="btn btn-ghost drawer-close" aria-label="Close">✕</button>
+      <div id="drawer-body"></div>
+    </div>
+  </aside>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
