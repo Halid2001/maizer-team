@@ -111,6 +111,29 @@ a { color: var(--navy); }
 .table select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); }
 .help { margin-top: 18px; max-width: 760px; color: var(--muted); }
 
+/* competitors: country buttons, filter bar, sortable columns, country groups */
+.countries { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cty { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 99px;
+  padding: 4px 11px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.cty span { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.cty:hover { border-color: #c9ced6; }
+.cty.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.cty.on span { color: #c9d2ea; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar input[type=search], .toolbar select { font: inherit; font-size: 13.5px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--ink); }
+.toolbar input[type=search] { width: 220px; }
+.toolbar input:focus, .toolbar select:focus { outline: 2px solid rgba(28, 42, 80, .25); border-color: var(--navy); }
+.toolbar .check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13.5px; }
+.toolbar #comp-count { margin-left: auto; font-size: 13px; }
+.table th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+.table th[data-sort]:hover { color: var(--ink); }
+.table th[data-sort]::after { content: '↕'; opacity: .3; margin-left: 4px; }
+.table th.sorted { color: var(--navy); }
+.table th.sorted[data-dir=asc]::after { content: '▲'; opacity: 1; font-size: 10px; }
+.table th.sorted[data-dir=desc]::after { content: '▼'; opacity: 1; font-size: 10px; }
+.table tr.group td { background: var(--blush); color: var(--wine); font-weight: 700; font-family: Montserrat, Inter, sans-serif; font-size: 13px; padding: 7px 12px; }
+
 /* drawer */
 .drawer { position: fixed; inset: 0; z-index: 20; background: rgba(16, 24, 40, .35); display: flex; justify-content: flex-end; }
 .drawer-panel { position: relative; width: min(720px, 100%); height: 100%; overflow-y: auto; background: var(--card); padding: 22px 26px 40px;
@@ -158,4 +181,6 @@ img.d-pic { border: 0; padding: 0; }
   .d-grid { grid-template-columns: 1fr; }
   .d-pic { max-width: 260px; }
   .table { display: block; overflow-x: auto; }
+  .toolbar input[type=search] { width: 100%; }
+  .toolbar #comp-count { margin-left: 0; width: 100%; }
 }

@@ -70,7 +70,30 @@
 
     <section id="view-competitors" class="view" hidden>
       <div class="view-head"><h2>Competitors</h2><span class="muted" id="comp-note"></span></div>
-      <table class="table"><thead><tr><th>Name</th><th>Account</th><th>Country</th><th>Size</th><th class="num">Instagram followers</th><th class="num">Posts / week</th><th class="num">Avg likes</th><th>Links</th></tr></thead>
+      <div class="countries" id="comp-countries" aria-label="Countries"></div>
+      <div class="toolbar">
+        <input type="search" id="comp-q" placeholder="Search name or note" aria-label="Search competitors">
+        <select id="comp-div" aria-label="Account">
+          <option value="">All accounts</option><option value="agri">Agriculture</option><option value="vet">Veterinary</option></select>
+        <select id="comp-size" aria-label="Size">
+          <option value="">All sizes</option><option value="big">Big</option><option value="medium">Medium</option><option value="small">Small</option></select>
+        <select id="comp-plat" aria-label="Platform">
+          <option value="">Facebook or Instagram</option><option value="fb">Has Facebook</option><option value="ig">Has Instagram</option>
+          <option value="both">Has both</option><option value="none">No link yet</option></select>
+        <select id="comp-sort" aria-label="Sort">
+          <option value="followers:desc">Most Instagram followers</option><option value="followers:asc">Fewest Instagram followers</option>
+          <option value="posts_per_week:desc">Most posts / week</option><option value="avg_likes:desc">Most likes per post</option>
+          <option value="size:desc">Biggest first</option><option value="size:asc">Smallest first</option>
+          <option value="name:asc">Name A–Z</option><option value="name:desc">Name Z–A</option>
+          <option value="country:asc">Country A–Z</option><option value="" hidden>Sorted by a column</option></select>
+        <label class="check"><input type="checkbox" id="comp-group"> Group by country</label>
+        <button class="btn btn-ghost" id="comp-reset" type="button">Clear</button>
+        <span class="muted" id="comp-count"></span>
+      </div>
+      <table class="table" id="comp-table"><thead><tr>
+        <th data-sort="name">Name</th><th data-sort="division">Account</th><th data-sort="country">Country</th><th data-sort="size">Size</th>
+        <th class="num" data-sort="followers">Instagram followers</th><th class="num" data-sort="posts_per_week">Posts / week</th>
+        <th class="num" data-sort="avg_likes">Avg likes</th><th>Links</th></tr></thead>
         <tbody id="comp-body"></tbody></table>
     </section>
 

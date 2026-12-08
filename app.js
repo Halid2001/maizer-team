@@ -129,18 +129,132 @@ function renderList() {
 }
 
 // ------------------------------------------------------------------ competitors
+// Filters and sort live in S.comp and are kept in this browser (localStorage), so the view stays as it was left.
+const COMP_DEFAULT = { country: '', q: '', div: '', size: '', plat: '', sort: 'followers', dir: 'desc', group: false };
+const SIZE_RANK = { big: 3, medium: 2, small: 1 };
+const NUM_KEYS = ['followers', 'posts_per_week', 'avg_likes', 'size'];
+S.comp = (() => {
+  try { return { ...COMP_DEFAULT, ...JSON.parse(localStorage.getItem('maizer-comp') || '{}') }; } catch { return { ...COMP_DEFAULT }; }
+})();
+
+// "Belgium / France" -> ['Belgium', 'France'];  "India (global)" -> ['India']
+function countriesOf(c) {
+  return String(c.country || '').split('/').map((s) => s.replace(/\(.*?\)/g, '').trim()).filter(Boolean);
+}
+function compValue(c, key) {
+  if (key === 'size') return SIZE_RANK[c.size] ?? null;
+  if (key === 'country') return countriesOf(c)[0] || null;
+  if (key === 'division') return DIV[c.division] || c.division || null;
+  const v = c[key];
+  return v == null || v === '' ? null : (NUM_KEYS.includes(key) ? Number(v) : String(v));
+}
+function compFiltered() {
+  const f = S.comp;
+  const q = f.q.trim().toLowerCase();
+  return S.competitors.filter((c) => {
+    if (f.country && !countriesOf(c).includes(f.country)) return false;
+    if (f.div && c.division !== f.div && c.division !== 'both') return false;
+    if (f.size && c.size !== f.size) return false;
+    const fb = !!safeUrl(c.facebook), ig = !!safeUrl(c.instagram);
+    if (f.plat === 'fb' && !fb) return false;
+    if (f.plat === 'ig' && !ig) return false;
+    if (f.plat === 'both' && !(fb && ig)) return false;
+    if (f.plat === 'none' && (fb || ig)) return false;
+    if (q && !`${c.name} ${c.why || ''} ${c.country || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function compSorted(rows) {
+  const { sort, dir } = S.comp;
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const x = compValue(a, sort), y = compValue(b, sort);
+    if (x == null && y == null) return a.name.localeCompare(b.name);
+    if (x == null) return 1;                    // empty values always at the bottom
+    if (y == null) return -1;
+    const d = typeof x === 'number' ? x - y : x.localeCompare(y);
+    return d ? sign * d : a.name.localeCompare(b.name);
+  });
+}
+function saveComp() { try { localStorage.setItem('maizer-comp', JSON.stringify(S.comp)); } catch { /* private mode */ } }
+
 function renderCompetitors() {
-  const rows = [...S.competitors].sort((a, b) => (b.followers || 0) - (a.followers || 0) || a.name.localeCompare(b.name));
-  const checked = rows.map((r) => r.checked).filter(Boolean).sort().pop();
-  $('#comp-note').textContent = checked ? `Instagram numbers from ${checked} (official Meta API)` : '';
+  const f = S.comp;
+  const checked = S.competitors.map((r) => r.checked).filter(Boolean).sort().pop();
+  $('#comp-note').textContent = checked ? `Instagram numbers from ${checked} (official Meta API)` : 'Instagram numbers: not fetched yet';
+
+  // country buttons with counts (a company in two countries counts in both)
+  const counts = {};
+  for (const c of S.competitors) for (const k of countriesOf(c)) counts[k] = (counts[k] || 0) + 1;
+  const list = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (f.country && !counts[f.country]) f.country = '';
+  $('#comp-countries').innerHTML = [['', S.competitors.length, 'All countries'], ...list.map(([k, n]) => [k, n, k])]
+    .map(([k, n, label]) => `<button type="button" class="cty${f.country === k ? ' on' : ''}" data-country="${esc(k)}">${esc(label)} <span>${n}</span></button>`).join('');
+
+  // controls follow the state
+  $('#comp-q').value = f.q; $('#comp-div').value = f.div; $('#comp-size').value = f.size; $('#comp-plat').value = f.plat;
+  $('#comp-group').checked = f.group;
+  const sortVal = `${f.sort}:${f.dir}`;
+  $('#comp-sort').value = [...$('#comp-sort').options].some((o) => o.value === sortVal) ? sortVal : '';
+  for (const th of document.querySelectorAll('#comp-table th[data-sort]')) {
+    th.classList.toggle('sorted', th.dataset.sort === f.sort);
+    th.dataset.dir = th.dataset.sort === f.sort ? f.dir : '';
+    th.setAttribute('aria-sort', th.dataset.sort === f.sort ? (f.dir === 'asc' ? 'ascending' : 'descending') : 'none');
+  }
+
+  const rows = compSorted(compFiltered());
+  $('#comp-count').textContent = `Showing ${rows.length} of ${S.competitors.length}`;
   const link = (u, t) => (safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : '');
-  $('#comp-body').innerHTML = rows.map((c) => `
+  const dash = '<span class="muted">–</span>';
+  const row = (c) => `
     <tr><td><b>${esc(c.name)}</b><div class="muted">${esc(c.why || '')}</div></td>
       <td>${esc(DIV[c.division] || c.division || '')}</td><td>${esc(c.country || '')}</td><td>${esc(c.size || '')}</td>
-      <td class="num">${c.followers != null ? Number(c.followers).toLocaleString('en-GB') : '<span class="muted">–</span>'}</td>
-      <td class="num">${c.posts_per_week ?? '<span class="muted">–</span>'}</td>
-      <td class="num">${c.avg_likes ?? '<span class="muted">–</span>'}</td>
-      <td>${[link(c.website, 'Web'), link(c.facebook, 'Facebook'), link(c.instagram, 'Instagram')].filter(Boolean).join(' · ')}</td></tr>`).join('');
+      <td class="num">${c.followers != null ? Number(c.followers).toLocaleString('en-GB') : dash}</td>
+      <td class="num">${c.posts_per_week ?? dash}</td>
+      <td class="num">${c.avg_likes ?? dash}</td>
+      <td>${[link(c.website, 'Web'), link(c.facebook, 'Facebook'), link(c.instagram, 'Instagram')].filter(Boolean).join(' · ') || dash}</td></tr>`;
+  if (!rows.length) { $('#comp-body').innerHTML = '<tr><td colspan="8" class="muted">No competitor matches these filters.</td></tr>'; return; }
+  if (!f.group) { $('#comp-body').innerHTML = rows.map(row).join(''); return; }
+  // group by country: the chosen country, else the first one listed; groups ordered by size of group
+  const groups = new Map();
+  for (const c of rows) {
+    const k = f.country || countriesOf(c)[0] || 'Unknown';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  }
+  $('#comp-body').innerHTML = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .map(([k, cs]) => `<tr class="group"><td colspan="8">${esc(k)} <span class="muted">· ${cs.length}</span></td></tr>${cs.map(row).join('')}`).join('');
+}
+
+function setComp(patch) {
+  Object.assign(S.comp, patch); saveComp(); renderCompetitors();
+  // the address bar always holds a link to this view, so it can be sent to a colleague
+  const h = new URLSearchParams({ view: 'competitors' });
+  if (S.comp.country) h.set('country', S.comp.country);
+  if (S.comp.group) h.set('group', '1');
+  h.set('sort', `${S.comp.sort}:${S.comp.dir}`);
+  history.replaceState(null, '', `#${h}`);
+}
+function wireCompetitors() {
+  $('#comp-countries').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-country]');
+    if (b) setComp({ country: b.dataset.country === S.comp.country ? '' : b.dataset.country });
+  });
+  $('#comp-q').addEventListener('input', (e) => setComp({ q: e.target.value }));
+  $('#comp-div').onchange = (e) => setComp({ div: e.target.value });
+  $('#comp-size').onchange = (e) => setComp({ size: e.target.value });
+  $('#comp-plat').onchange = (e) => setComp({ plat: e.target.value });
+  $('#comp-group').onchange = (e) => setComp({ group: e.target.checked });
+  $('#comp-sort').onchange = (e) => { const [sort, dir] = e.target.value.split(':'); setComp({ sort, dir }); };
+  $('#comp-reset').onclick = () => setComp({ ...COMP_DEFAULT });
+  // click a column title to sort by it; click again to turn the order around
+  $('#comp-table thead').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-sort]');
+    if (!th) return;
+    const key = th.dataset.sort;
+    const first = NUM_KEYS.includes(key) ? 'desc' : 'asc';
+    setComp({ sort: key, dir: S.comp.sort === key ? (S.comp.dir === 'asc' ? 'desc' : 'asc') : first });
+  });
 }
 
 // ------------------------------------------------------------------ team
@@ -170,6 +284,10 @@ function applyHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get('view')) S.view = h.get('view');
   if (h.get('month')) { const [y, m] = h.get('month').split('-').map(Number); if (y && m) S.month = new Date(y, m - 1, 1); }
+  // competitor links: #view=competitors&country=France&group=1&sort=name:asc
+  if (h.has('country')) S.comp.country = h.get('country');
+  if (h.has('group')) S.comp.group = h.get('group') === '1';
+  if (/^[a-z_]+:(asc|desc)$/.test(h.get('sort') || '')) [S.comp.sort, S.comp.dir] = h.get('sort').split(':');
   const id = h.get('post');
   const p = id && S.posts.find((x) => x.id === id);
   if (p) {
@@ -315,6 +433,7 @@ function wire() {
   $('#next-month').onclick = () => { S.month = new Date(S.month.getFullYear(), S.month.getMonth() + 1, 1); renderCalendar(); };
   $('#today').onclick = () => { const t = new Date(); S.month = new Date(t.getFullYear(), t.getMonth(), 1); renderCalendar(); };
   $('#list-upcoming').onchange = renderList;
+  wireCompetitors();
   document.body.addEventListener('click', (e) => {
     const post = e.target.closest('[data-post]');
     if (post) return openPost(post.dataset.post);
